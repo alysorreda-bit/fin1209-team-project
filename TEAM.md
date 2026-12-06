@@ -38,7 +38,7 @@ The four coder specializations and a PR reviewer/QA owner still need to be agree
 
 ## Onboarding status
 
-- [x] Public team repository created and link confirmed (member invitations/access still pending)
+- [x] Public team repository created; invitations sent to all five members and pending acceptance
 - [x] Team and project named
 - [x] Members and roles recorded (coder specializations and PR reviewer/QA owner remain to be agreed)
 - [x] Idea chosen (AAPL relative strength vs. SPY with a 20-session trend filter)
@@ -49,8 +49,10 @@ The four coder specializations and a PR reviewer/QA owner still need to be agree
 - [x] `.agents/skills/` copied from the starter pack
 - [x] `.github/` templates and CI workflow copied from the starter pack
 - [x] First commit on `main`: README with the educational disclaimer
-- [x] `main` branch protection verified: PR required, one approval, no admin bypass
-- [ ] GitHub task board and initial issues set up
-- [ ] First reviewed setup pull request opened
+- [x] `main` branch protection verified: PR required, one independent approval, no admin bypass
+- [x] GitHub Project board created: [TrendLens tasks](https://github.com/users/cjcatanguii/projects/1/views/1)
+- [x] Onboarding issue published: [Issue #2](https://github.com/cjcatanguii/fin1209-team-project/issues/2)
+- [x] Starter tasks opened: [first real signal #3](https://github.com/cjcatanguii/fin1209-team-project/issues/3), [honest backtest #4](https://github.com/cjcatanguii/fin1209-team-project/issues/4), [usable app #5](https://github.com/cjcatanguii/fin1209-team-project/issues/5), and [video/submission #6](https://github.com/cjcatanguii/fin1209-team-project/issues/6)
+- [x] Setup PR [#1](https://github.com/cjcatanguii/fin1209-team-project/pull/1) is open against `main`; CI passed. One independent team approval is still required, and it must not be merged beforehand.
 
 The optional toolbox is not included in the setup PR; the team can adopt it later, but any sample strategy must be replaced before submission.
