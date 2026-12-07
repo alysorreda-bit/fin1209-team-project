@@ -9,4 +9,4 @@
 - Stop: One ATR below support.
 - Target: Resistance, only if the planned reward is at least twice the risk.
 - RSI: Not used.
-- ATR period, maximum holding time, and accuracy definition: To be decided before backtesting.
+- ATR period, maximum holding time, and accuracy definition: ATR(14), using 14 fifteen-minute bars.
