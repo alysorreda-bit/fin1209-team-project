@@ -1,3 +1,5 @@
+## Initial AAPL 15-minute strategy
+
 - Data: AAPL 15-minute stock prices from yfinance. This is a stock-price simulation, not actual futures-contract performance.
 - MACD: Use (12, 26, 9) on 15-minute closes. At a bar close, confirm a long signal when the MACD line is above its signal line and the histogram is rising from the previous bar.
 - Support: Lowest low of the 26 completed 15-minute bars before the signal bar.
