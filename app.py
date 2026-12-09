@@ -261,23 +261,36 @@ class TrendLensApp:
             signal = compute_signal(snapshot.prices)
             indicators = add_indicators(snapshot.prices)
             self.root.after(0, self._render, snapshot, signal, indicators)
-        except (RuntimeError, ValueError, KeyError, OSError) as error:
-            # Show data/validation failures in the window instead of a traceback.
-            self.root.after(0, self._show_error, str(error))
+        except (RuntimeError, OSError) as error:
+            # Provider/network failures are distinct from unusable price history.
+            self.root.after(0, self._show_error, str(error), "ERROR")
+        except (ValueError, KeyError) as error:
+            self.root.after(0, self._show_error, str(error), "UNAVAILABLE")
 
-    def _show_error(self, message: str) -> None:
+    def _show_error(self, message: str, state: str) -> None:
         self.busy = False
         self.refresh_button.configure(state="normal")
-        self.call_label.configure(text="DATA UNAVAILABLE", fg=GOLD)
-        self.as_of_label.configure(text="No signal was calculated because price data could not be loaded.")
+        is_error = state == "ERROR"
+        color = RED if is_error else GOLD
+        headline = "DATA ERROR" if is_error else "DATA UNAVAILABLE"
+        detail = (
+            "The price request failed; no signal was calculated."
+            if is_error
+            else "The returned price history was not usable; no signal was calculated."
+        )
+        self.call_label.configure(text=headline, fg=color)
+        self.as_of_label.configure(text=detail)
         self.explanation_label.configure(text=message)
         for value in self.metric_values.values():
             value.configure(text="—", fg=MUTED)
-        for detail in self.metric_details.values():
-            detail.configure(text="")
+        for metric_detail in self.metric_details.values():
+            metric_detail.configure(text="")
         self.rs_status.configure(text="N/A", bg=CARD_ALT, fg=MUTED)
         self.sma_status.configure(text="N/A", bg=CARD_ALT, fg=MUTED)
-        self.data_status.configure(text="DATA STATUS · UNAVAILABLE · Check connection and refresh", fg=GOLD)
+        self.data_status.configure(
+            text=f"DATA STATUS · {state} · Check the connection or data, then refresh",
+            fg=color,
+        )
         self._draw_empty_chart()
 
     def _render(self, snapshot: MarketSnapshot, signal: Signal, indicators) -> None:
