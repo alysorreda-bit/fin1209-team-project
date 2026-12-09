@@ -29,7 +29,8 @@ The rule panel marks each condition **PASS** or **NOT MET**. The signal explanat
 | **FETCHED** | The app successfully downloaded prices from Yahoo Finance for this refresh. |
 | **CACHED** | The app is using its local cache, which is less than one hour old. It is not a live quote. |
 | **STALE CACHE** | A refresh failed, so the app is showing an older saved cache. The signal is colored gold and marked stale; check the session date before interpreting it. |
-| **UNAVAILABLE** | No usable data was loaded, so no signal or metric is being shown. Check the connection and refresh. |
+| **ERROR** | The price request failed and no saved cache could be used. The app shows a red **DATA ERROR** state and clears the signal, metrics, and chart. |
+| **UNAVAILABLE** | The returned price history was invalid or too short to calculate a signal. The app shows a gold **DATA UNAVAILABLE** state and clears the signal, metrics, and chart. |
 | **FETCHING / UPDATING** | A refresh is still in progress. Wait for the status to change. |
 
 The data source is Yahoo Finance, accessed through `yfinance`; no API key is required. Prices are adjusted, and a local one-hour cache is saved under `.cache/trendlens/`.
@@ -40,7 +41,7 @@ The data source is Yahoo Finance, accessed through `yfinance`; no API key is req
 2. Click **Refresh prices**. Confirm the app shows **UPDATING** and disables the refresh button until the request finishes.
 3. Refresh again within an hour. If the cache is used, the footer should say **CACHED**.
 4. If Yahoo Finance is unavailable and an old cache exists, confirm the app says **STALE CACHE** and does not color the signal as a fresh BUY / NO BUY.
-5. If neither fresh data nor cache is available, confirm **DATA UNAVAILABLE** appears and the metrics are cleared.
+5. With no cache, simulate a failed provider/network request and confirm **DATA ERROR** appears in red; provide invalid or insufficient price history and confirm **DATA UNAVAILABLE** appears in gold. Both should clear the metrics and chart.
 6. Confirm the disclaimer remains visible and the chart legend identifies adjusted close and the 20-session mean.
 
 ## Run the app
