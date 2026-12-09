@@ -55,6 +55,8 @@ The signal engine has offline unit tests; they do not request market data or rep
 
 The app uses `yfinance` with `auto_adjust=True`. Daily rows dated today are excluded until 4:15 p.m. New York time to avoid consuming an unfinished session bar; this is intentionally conservative on early-close days. A one-hour CSV cache is stored locally in `.cache/trendlens/` and is ignored by Git. **Refresh prices** requests fresh data; if that request fails but a local cache exists, the UI labels the displayed data as potentially stale.
 
+For a plain-language explanation of the signal, metrics, and data freshness states, see [the dashboard guide](docs/dashboard-guide.md).
+
 ## Project files
 
 - `app.py` — local desktop dashboard.
