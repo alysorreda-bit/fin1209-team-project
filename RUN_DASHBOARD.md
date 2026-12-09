@@ -1,24 +1,46 @@
-# Run the TrendLens browser dashboard
+# Run the TrendLens dashboards
 
-This app uses the AAPL 15-minute strategy from the shared repository's PR #16. It runs locally on your computer and opens in your browser. It is not hosted on GitHub.
+This branch contains two dashboards based on different shared-repository work:
 
-## Windows
+- **Browser dashboard**: Streamlit, using the 15-minute AAPL strategy adapted from PR #16.
+- **Desktop dashboard**: Tkinter, using the daily AAPL/SPY signal and refreshed UI from PR #17 (which builds on PR #7).
 
-From the repository root in PowerShell, create an environment with Python 3.13, install the dashboard requirements, then launch Streamlit:
+Both run locally from your computer; GitHub does not host them.
+
+## Windows setup
+
+Download and extract the latest PR branch ZIP. Open PowerShell in the repository root, the folder containing this file. Python 3.13 is recommended.
+
+Create an environment and install the combined dependencies:
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r src\requirements-dashboard.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## Open the browser dashboard
+
+```powershell
 .\.venv\Scripts\python.exe -m streamlit run src\streamlit_app.py
 ```
 
-Streamlit prints a local URL (usually http://localhost:8501) and opens it in your browser. Keep the PowerShell window open while viewing the dashboard. Press Ctrl+C in that window to stop it.
+Open the Local URL printed in PowerShell, usually http://localhost:8501. Keep that window open while using it; press Ctrl+C to stop the server.
 
-Python 3.13 is recommended here because Python 3.15 did not have a compatible pandas wheel in the installation attempt described in the project discussion.
+## Open the PR #17 desktop dashboard
 
-## Dashboard data
+Open a second PowerShell window in the repository root and run:
 
-The chart and current setup counts are fetched from Yahoo Finance when the dashboard runs. The backtest summary is a fixed snapshot copied from PR #16's `RESULTS.md` (run date 8 Dec 2026), not a fresh backtest of the displayed chart. It reports only eight trades and does not establish profitability. The simulation uses AAPL stock prices with futures-style rules; it does not model actual futures contracts.
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+This opens a separate desktop window. It is not a browser page. The dashboard uses adjusted daily AAPL and SPY prices from Yahoo Finance and may take a moment to load.
+
+## Data and limitations
+
+The Streamlit chart and setup counts fetch AAPL 15-minute data from Yahoo Finance. Its backtest summary is a fixed snapshot from PR #16's `RESULTS.md` (run date 8 Dec 2026), not recomputed from the displayed chart. It reports only eight trades and does not establish profitability; it simulates stock shares with futures-style rules rather than actual futures contracts.
+
+The Tkinter app uses the daily AAPL/SPY signal from PR #7, with UI changes from PR #17. These are two separate strategies and their outputs should not be compared as if they were the same model.
 
 Educational project, not financial advice.
