@@ -1,8 +1,8 @@
-# TrendLens
+# TrendLens by the Candle Crew
 
 
 
-**Candle Crew · FIN1209 final project**
+**FIN1209 final project**
 
 
 
