@@ -1,1 +1,0 @@
-"""TrendLens AAPL signal application."""

@@ -1,49 +1,34 @@
 # Reading the TrendLens dashboard
 
-This guide explains the labels and numbers in the desktop dashboard so reviewers and teammates can interpret the same output consistently.
+The dashboard follows the team's AAPL 15-minute strategy. It is a stock-price simulation with futures-style risk rules, not actual futures-contract performance.
 
-## What the signal means
+## Session timing
 
-TrendLens evaluates the latest completed U.S. trading session and applies its call to the next U.S. trading session.
+The app identifies the latest completed 15-minute bar and states that the setup applies to the next regular-session 15-minute bar. A simulated entry uses that next bar's open. An unfinished bar is excluded from the signal checks.
 
-- **UP / BUY**: both pre-set conditions passed:
-  1. AAPL's adjusted return across the latest 10-session window is greater than SPY's.
-  2. AAPL's adjusted close is above its 20-session simple moving average.
-- **NOT UP / NO BUY**: one or both conditions failed. It does not predict that AAPL will fall and is not a short-sale signal.
+## Indicator checks
 
-The call is a rules-based hypothesis, not a forecast with proven accuracy and not a trade instruction.
+The UI shows separate PASS / NOT MET labels for both directions:
 
-## What each number shows
+- Long support bounce: the bar reaches within 0.25 ATR of support and closes above support.
+- Long MACD: MACD(12, 26) is above its signal EMA(9), and the histogram is rising.
+- Short resistance rejection: the bar reaches within 0.25 ATR of resistance and closes below resistance.
+- Short MACD: MACD is below its signal and the histogram is falling.
+- Risk and reward: stop is one ATR beyond support or resistance; target is the opposite prior range level; planned reward/risk must be at least 2:1.
+- Position size uses the strategy's $100 maximum simulated risk and estimated transaction costs.
 
-- **AAPL · last 10 sessions**: AAPL adjusted-price percent change over 10 completed sessions.
-- **SPY · last 10 sessions**: SPY adjusted-price percent change over the same 10-session window.
-- **AAPL close vs. SMA20**: percent distance between the latest AAPL adjusted close and the mean of the last 20 completed AAPL closes. The detail below the percentage shows both prices.
-- **AAPL adjusted close chart**: the most recent 90 completed sessions of adjusted closing prices, with the 20-session mean.
+Support and resistance use the prior 26 bars and exclude the signal bar. The dashboard displays the relevant support, resistance, ATR, and MACD values. Entry-dependent checks wait until the next bar's open is available.
 
-The rule panel marks each condition **PASS** or **NOT MET**. The signal explanation names the condition(s) that failed. Today's unfinished daily row is excluded until after the 4:15 p.m. New York cutoff described in `trendlens/market_data.py`.
+## Data states
 
-## Data status labels
+- FETCHED (green): prices downloaded from Yahoo Finance for this refresh.
+- CACHED (blue): local data less than 15 minutes old is reused.
+- STALE CACHE (gold): refresh failed and older saved data is shown; treat the setup as stale.
+- UNAVAILABLE (gold): no usable history or completed bar is available, so no signal is calculated.
+- ERROR (red): the request failed with no saved cache, so no signal is calculated.
 
-| Label | Meaning |
-|---|---|
-| **FETCHED** | The app successfully downloaded prices from Yahoo Finance for this refresh. |
-| **CACHED** | The app is using its local cache, which is less than one hour old. It is not a live quote. |
-| **STALE CACHE** | A refresh failed, so the app is showing an older saved cache. The signal is colored gold and marked stale; check the session date before interpreting it. |
-| **ERROR** | The price request failed and no saved cache could be used. The app shows a red **DATA ERROR** state and clears the signal, metrics, and chart. |
-| **UNAVAILABLE** | The returned price history was invalid or too short to calculate a signal. The app shows a gold **DATA UNAVAILABLE** state and clears the signal, metrics, and chart. |
-| **FETCHING / UPDATING** | A refresh is still in progress. Wait for the status to change. |
+The local cache is stored in the system temporary folder and is not committed to the repository.
 
-The data source is Yahoo Finance, accessed through `yfinance`; no API key is required. Prices are adjusted, and a local one-hour cache is saved under `.cache/trendlens/`.
+## Historical results
 
-## Manual review checklist
-
-1. Launch `python app.py` from the repository root with internet access. Confirm a signal date, both rule statuses, metrics, chart, and a **FETCHED** data status appear.
-2. Click **Refresh prices**. Confirm the app shows **UPDATING** and disables the refresh button until the request finishes.
-3. Refresh again within an hour. If the cache is used, the footer should say **CACHED**.
-4. If Yahoo Finance is unavailable and an old cache exists, confirm the app says **STALE CACHE** and does not color the signal as a fresh BUY / NO BUY.
-5. With no cache, simulate a failed provider/network request and confirm **DATA ERROR** appears in red; provide invalid or insufficient price history and confirm **DATA UNAVAILABLE** appears in gold. Both should clear the metrics and chart.
-6. Confirm the disclaimer remains visible and the chart legend identifies adjusted close and the 20-session mean.
-
-## Run the app
-
-See the Windows and RStudio launch commands in the project README. The app is a Python/Tkinter desktop window; it is not a browser or Streamlit app.
+Long and short tables show completed simulated trades from the available 60-day intraday window. A small sample does not establish that the strategy is profitable.
