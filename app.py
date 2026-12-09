@@ -15,26 +15,29 @@ from trendlens.market_data import MarketSnapshot, load_market_data
 from trendlens.signal import Signal, add_indicators, compute_signal
 
 BG = "#0B1220"
-CARD = "#131D2E"
-CARD_ALT = "#172338"
-BORDER = "#29384E"
+CARD = "#111D30"
+CARD_ALT = "#182941"
+BORDER = "#263B56"
 TEXT = "#F3F6FA"
-MUTED = "#9EADC1"
-GREEN = "#35D39A"
-RED = "#FF8179"
-BLUE = "#81B8FF"
-GOLD = "#F3C969"
+MUTED = "#B0BED0"
+GREEN = "#55E0B0"
+RED = "#FF928C"
+BLUE = "#79B8FF"
+TEAL = "#49D5D0"
+GOLD = "#F4D17A"
 
 
 class TrendLensApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("TrendLens | Candle Crew")
-        self.root.geometry("1160x790")
-        self.root.minsize(980, 700)
+        self.root.geometry("1180x820")
+        self.root.minsize(900, 660)
         self.root.configure(bg=BG)
         self.busy = False
+        self._resize_job: str | None = None
         self._build_ui()
+        self.root.bind("<Configure>", self._schedule_responsive_layout)
         self.refresh(force=False)
 
     def _build_ui(self) -> None:
@@ -42,18 +45,22 @@ class TrendLensApp:
         style.theme_use("clam")
         style.configure(
             "Refresh.TButton",
-            background=BLUE,
-            foreground="#0B1220",
+            background=TEAL,
+            foreground=BG,
             font=("Segoe UI", 10, "bold"),
-            padding=(16, 9),
+            padding=(20, 11),
             borderwidth=0,
         )
-        style.map("Refresh.TButton", background=[("disabled", "#52627A")])
+        style.map(
+            "Refresh.TButton",
+            background=[("disabled", "#33465D"), ("active", "#70E5DF")],
+            foreground=[("disabled", "#B0BED0")],
+        )
 
-        header = tk.Frame(self.root, bg=BG, padx=30, pady=22)
+        header = tk.Frame(self.root, bg=BG, padx=32, pady=24)
         header.pack(fill="x")
         tk.Label(
-            header, text="CANDLE CREW   /   FIN1209", bg=BG, fg=BLUE,
+            header, text="CANDLE CREW     ·     FIN1209", bg=BG, fg=TEAL,
             font=("Segoe UI", 9, "bold"),
         ).pack(anchor="w")
         title_row = tk.Frame(header, bg=BG)
@@ -62,7 +69,7 @@ class TrendLensApp:
         title.pack(side="left", fill="x", expand=True)
         tk.Label(
             title, text="TrendLens", bg=BG, fg=TEXT,
-            font=("Segoe UI", 25, "bold"),
+            font=("Segoe UI", 28, "bold"),
         ).pack(anchor="w")
         tk.Label(
             title, text="AAPL next-session direction · rule-based signal monitor",
@@ -74,20 +81,21 @@ class TrendLensApp:
         )
         self.refresh_button.pack(side="right", anchor="center", padx=(14, 0))
 
-        main = tk.Frame(self.root, bg=BG, padx=30)
-        main.pack(fill="both", expand=True, pady=(0, 20))
+        main = tk.Frame(self.root, bg=BG, padx=32)
+        self.main = main
+        main.pack(fill="both", expand=True, pady=(0, 18))
         top = tk.Frame(main, bg=BG)
         top.pack(fill="x")
 
-        self.signal_card = self._card(top, padx=22, pady=18)
-        self.signal_card.pack(side="left", fill="both", expand=True, padx=(0, 12))
+        self.signal_card = self._card(top, padx=24, pady=21)
+        self.signal_card.pack(side="left", fill="both", expand=True, padx=(0, 14))
         tk.Label(
             self.signal_card, text="LATEST COMPLETED SESSION", bg=CARD, fg=MUTED,
             font=("Segoe UI", 9, "bold"),
         ).pack(anchor="w")
         self.call_label = tk.Label(
             self.signal_card, text="CONNECTING…", bg=CARD, fg=BLUE,
-            font=("Segoe UI", 24, "bold"),
+            font=("Segoe UI", 27, "bold"),
         )
         self.call_label.pack(anchor="w", pady=(8, 0))
         self.as_of_label = tk.Label(
@@ -106,8 +114,9 @@ class TrendLensApp:
             bg=CARD, fg=GOLD, font=("Segoe UI", 9),
         ).pack(anchor="w", pady=(15, 0))
 
-        rules = self._card(top, width=340, padx=19, pady=18)
+        rules = self._card(top, width=320, padx=19, pady=20)
         rules.pack(side="right", fill="y")
+        rules.pack_propagate(False)
         tk.Label(
             rules, text="THE TWO PRE-SET FILTERS", bg=CARD, fg=MUTED,
             font=("Segoe UI", 9, "bold"),
@@ -122,27 +131,27 @@ class TrendLensApp:
         ).pack(anchor="w", pady=(10, 0))
 
         metrics = tk.Frame(main, bg=BG)
-        metrics.pack(fill="x", pady=(14, 14))
+        metrics.pack(fill="x", pady=(16, 16))
         self.metric_values: dict[str, tk.Label] = {}
         for key, title_text in (
             ("aapl_return", "AAPL · LAST 10 SESSIONS"),
             ("spy_return", "SPY · LAST 10 SESSIONS"),
             ("sma_gap", "AAPL CLOSE vs. SMA20"),
         ):
-            metric = self._card(metrics, padx=17, pady=13)
-            metric.pack(side="left", fill="x", expand=True, padx=(0, 10))
+            metric = self._card(metrics, padx=19, pady=16)
+            metric.pack(side="left", fill="x", expand=True, padx=(0, 12))
             tk.Label(
                 metric, text=title_text, bg=CARD, fg=MUTED,
                 font=("Segoe UI", 8, "bold"),
             ).pack(anchor="w")
             value = tk.Label(
                 metric, text="—", bg=CARD, fg=TEXT,
-                font=("Segoe UI", 18, "bold"),
+                font=("Segoe UI", 21, "bold"),
             )
             value.pack(anchor="w", pady=(5, 0))
             self.metric_values[key] = value
 
-        chart_card = self._card(main, padx=16, pady=13)
+        chart_card = self._card(main, padx=19, pady=16)
         chart_card.pack(fill="both", expand=True)
         chart_title = tk.Frame(chart_card, bg=CARD)
         chart_title.pack(fill="x", pady=(0, 6))
@@ -154,7 +163,7 @@ class TrendLensApp:
             chart_title, text="Recent sessions · 20-session average", bg=CARD,
             fg=MUTED, font=("Segoe UI", 9),
         ).pack(side="right")
-        self.figure = Figure(figsize=(9, 2.35), dpi=100, facecolor=CARD)
+        self.figure = Figure(figsize=(9, 2.6), dpi=100, facecolor=CARD)
         self.axis = self.figure.add_subplot(111)
         self.canvas = FigureCanvasTkAgg(self.figure, master=chart_card)
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
@@ -164,13 +173,28 @@ class TrendLensApp:
         footer.pack(fill="x", pady=(8, 4), before=chart_card)
         self.data_status = tk.Label(
             footer, text="Data status: waiting for Yahoo Finance…", bg=BG,
-            fg=MUTED, anchor="w", font=("Segoe UI", 8),
+            fg=MUTED, anchor="w", font=("Segoe UI", 9),
         )
         self.data_status.pack(side="left", fill="x", expand=True)
         tk.Label(
             footer, text="No backtest results are shown in this first-signal app.",
             bg=BG, fg=MUTED, anchor="e", font=("Segoe UI", 8),
         ).pack(side="right", padx=(12, 0))
+        self._responsive_labels = (self.explanation_label, self.data_status)
+
+    def _schedule_responsive_layout(self, event: tk.Event) -> None:
+        if event.widget is not self.root:
+            return
+        if self._resize_job is not None:
+            self.root.after_cancel(self._resize_job)
+        self._resize_job = self.root.after(120, self._apply_responsive_layout)
+
+    def _apply_responsive_layout(self) -> None:
+        self._resize_job = None
+        width = max(self.root.winfo_width(), 900)
+        self.main.configure(padx=22 if width < 1040 else 32)
+        self._responsive_labels[0].configure(wraplength=max(360, width - 440))
+        self._responsive_labels[1].configure(wraplength=max(420, width - 430))
 
     @staticmethod
     def _card(parent: tk.Widget, **kwargs: object) -> tk.Frame:
@@ -279,22 +303,23 @@ class TrendLensApp:
         self.figure.set_facecolor(CARD)
         self.axis.set_facecolor(CARD)
         self.axis.plot(
-            view.index, view["AAPL_Close"], color=BLUE, linewidth=2,
+            view.index, view["AAPL_Close"], color=BLUE, linewidth=2.35,
             label="AAPL adjusted close",
         )
         self.axis.plot(
-            view.index, view["AAPL_SMA20"], color=GOLD, linewidth=1.6,
+            view.index, view["AAPL_SMA20"], color=TEAL, linewidth=1.8,
             label="20-session SMA",
         )
-        self.axis.grid(axis="y", color=BORDER, linewidth=0.7)
-        self.axis.tick_params(colors=MUTED, labelsize=8)
+        self.axis.grid(axis="y", color=BORDER, linewidth=0.75, alpha=0.75)
+        self.axis.tick_params(colors=MUTED, labelsize=9, length=0, pad=8)
         for spine in self.axis.spines.values():
             spine.set_color(BORDER)
         self.axis.yaxis.set_major_formatter(StrMethodFormatter("${x:,.0f}"))
+        self.axis.margins(x=0.015, y=0.12)
         self.axis.xaxis.set_major_locator(mdates.AutoDateLocator(maxticks=7))
         self.axis.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
         legend = self.axis.legend(
-            loc="upper left", frameon=False, fontsize=8,
+            loc="upper left", frameon=False, fontsize=9,
             labelcolor=TEXT, ncol=2,
         )
         if legend:
