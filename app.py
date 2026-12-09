@@ -130,9 +130,22 @@ class TrendLensApp:
             font=("Segoe UI", 9),
         ).pack(anchor="w", pady=(10, 0))
 
+
+        tk.Label(
+            rules, text="HOW TO READ THE CALL", bg=CARD, fg=TEAL,
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", pady=(12, 3))
+        tk.Label(
+            rules,
+            text="UP / BUY means both filters passed. NOT UP / NO BUY means a filter failed; it does not predict a fall or mean short the stock.",
+            bg=CARD, fg=TEXT, justify="left", wraplength=290,
+            font=("Segoe UI", 9),
+        ).pack(anchor="w")
+
         metrics = tk.Frame(main, bg=BG)
         metrics.pack(fill="x", pady=(16, 16))
         self.metric_values: dict[str, tk.Label] = {}
+        self.metric_details: dict[str, tk.Label] = {}
         for key, title_text in (
             ("aapl_return", "AAPL · LAST 10 SESSIONS"),
             ("spy_return", "SPY · LAST 10 SESSIONS"),
@@ -150,6 +163,9 @@ class TrendLensApp:
             )
             value.pack(anchor="w", pady=(5, 0))
             self.metric_values[key] = value
+            detail = tk.Label(metric, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 8))
+            detail.pack(anchor="w", pady=(2, 0))
+            self.metric_details[key] = detail
 
         chart_card = self._card(main, padx=19, pady=16)
         chart_card.pack(fill="both", expand=True)
@@ -233,7 +249,10 @@ class TrendLensApp:
             return
         self.busy = True
         self.refresh_button.configure(state="disabled")
-        self.data_status.configure(text="Data status: fetching adjusted daily prices…", fg=BLUE)
+        self.call_label.configure(text="UPDATING…", fg=BLUE)
+        self.as_of_label.configure(text="Checking the latest completed session…")
+        self.explanation_label.configure(text="The signal will refresh when the data check finishes.")
+        self.data_status.configure(text="DATA STATUS · FETCHING ADJUSTED DAILY PRICES", fg=BLUE)
         threading.Thread(target=self._load, args=(force,), daemon=True).start()
 
     def _load(self, force: bool) -> None:
@@ -249,10 +268,16 @@ class TrendLensApp:
     def _show_error(self, message: str) -> None:
         self.busy = False
         self.refresh_button.configure(state="normal")
-        self.call_label.configure(text="NO CURRENT SIGNAL", fg=GOLD)
-        self.as_of_label.configure(text="Price data is unavailable.")
+        self.call_label.configure(text="DATA UNAVAILABLE", fg=GOLD)
+        self.as_of_label.configure(text="No signal was calculated because price data could not be loaded.")
         self.explanation_label.configure(text=message)
-        self.data_status.configure(text="Data status: refresh unavailable", fg=GOLD)
+        for value in self.metric_values.values():
+            value.configure(text="—", fg=MUTED)
+        for detail in self.metric_details.values():
+            detail.configure(text="")
+        self.rs_status.configure(text="N/A", bg=CARD_ALT, fg=MUTED)
+        self.sma_status.configure(text="N/A", bg=CARD_ALT, fg=MUTED)
+        self.data_status.configure(text="DATA STATUS · UNAVAILABLE · Check connection and refresh", fg=GOLD)
         self._draw_empty_chart()
 
     def _render(self, snapshot: MarketSnapshot, signal: Signal, indicators) -> None:
@@ -260,10 +285,11 @@ class TrendLensApp:
         self.refresh_button.configure(state="normal")
         self.call_label.configure(
             text=signal.label,
-            fg=GREEN if signal.buy else RED,
+            fg=GOLD if snapshot.stale else (GREEN if signal.buy else RED),
         )
+        freshness = "STALE SAVED DATA · " if snapshot.stale else ""
         self.as_of_label.configure(
-            text=f"Signal after {signal.as_of.strftime('%A, %d %b %Y')} close · target: next U.S. trading session"
+            text=f"{freshness}Signal after {signal.as_of.strftime('%A, %d %b %Y')} close · applies to the next U.S. trading session"
         )
         self.explanation_label.configure(text=signal.explanation)
         self._set_rule(self.rs_status, signal.relative_strength_pass)
@@ -273,19 +299,30 @@ class TrendLensApp:
             text=f"{signal.aapl_return_10:+.2%}",
             fg=GREEN if signal.aapl_return_10 >= 0 else RED,
         )
+        self.metric_details["aapl_return"].configure(text="AAPL adjusted return over 10 sessions")
         self.metric_values["spy_return"].configure(
             text=f"{signal.spy_return_10:+.2%}",
             fg=GREEN if signal.spy_return_10 >= 0 else RED,
         )
+        self.metric_details["spy_return"].configure(text="SPY adjusted return over 10 sessions")
         self.metric_values["sma_gap"].configure(
             text=f"{gap:+.2%}", fg=GREEN if gap > 0 else RED
         )
+        self.metric_details["sma_gap"].configure(
+            text=f"Close ${signal.aapl_close:,.2f} · SMA20 ${signal.sma20:,.2f}"
+        )
         self._draw_price_chart(indicators)
         local_time = snapshot.fetched_at.astimezone().strftime("%d %b %Y, %I:%M %p %Z")
-        status = f"Data retrieved {local_time} · {len(snapshot.prices)} shared completed sessions · {snapshot.note}"
-        color = GOLD if snapshot.stale else MUTED
         if snapshot.stale:
-            status = "Saved data may be stale. " + status
+            state, color = "STALE CACHE", GOLD
+        elif "cache" in snapshot.note.lower():
+            state, color = "CACHED", BLUE
+        else:
+            state, color = "FETCHED", GREEN
+        status = (
+            f"DATA STATUS · {state} · Yahoo Finance · retrieved {local_time} · "
+            f"{len(snapshot.prices)} completed shared sessions · {snapshot.note}"
+        )
         self.data_status.configure(text=status, fg=color)
 
     @staticmethod
