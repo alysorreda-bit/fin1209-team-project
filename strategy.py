@@ -162,4 +162,3 @@ if __name__ == "__main__":
             ["entry", "stop", "target", "shares", "planned_rr"]
         ].tail().to_string()
     )
-  
