@@ -59,7 +59,7 @@ def _fetch_history(ticker: str) -> pd.DataFrame:
         timeout=20,
     )
     if history.empty or not {"Open", "Close"}.issubset(history.columns):
-        raise RuntimeError(f"Yahoo Finance returned no usable daily prices for {ticker}.")
+        raise ValueError(f"Yahoo Finance returned no usable daily prices for {ticker}.")
 
     index = pd.DatetimeIndex(history.index)
     if index.tz is not None:
@@ -80,7 +80,7 @@ def fetch_prices(now: datetime | None = None) -> pd.DataFrame:
     prices.index.name = "Date"
     prices = completed_sessions(prices.dropna(), now)
     if len(prices) < 20:
-        raise RuntimeError("Fewer than 20 shared completed sessions were returned.")
+        raise ValueError("Fewer than 20 shared completed sessions were returned.")
     return prices
 
 
@@ -147,6 +147,12 @@ def load_market_data(
                 stale=True,
                 note=f"Refresh failed; showing the saved cache instead. {error}",
             )
+        if isinstance(error, ValueError):
+            raise ValueError(
+                "Yahoo Finance returned invalid or insufficient price history, "
+                "and no local cache is available. Details: "
+                f"{error}"
+            ) from error
         raise RuntimeError(
             "Could not download AAPL/SPY prices and no local cache is available. "
             f"Check internet access, then try Refresh again. Details: {error}"
