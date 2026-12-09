@@ -216,7 +216,7 @@ latest_time = completed.index[-1]
 pos = long_setups.index.get_loc(latest_time)
 st.subheader("Latest completed 15-minute bar")
 st.markdown(
-    f"**Signal bar:** {latest_time.strftime('%A, %d %b %Y · %I:%M %p %Z')}  \\n"
+    f"**Signal bar:** {latest_time.strftime('%A, %d %b %Y · %I:%M %p %Z')}  \n"
     "**Applies to:** the next regular-session 15-minute bar; a simulated entry uses that bar's open."
 )
 if data_state == "STALE CACHE":
